@@ -81,6 +81,7 @@ static struct fmt_main *self;
 
 static struct fmt_tests tests[] = {
 	{"$rakp$000476044b237ebb4f2a415ce488ebc91996043c8011e26079633b706424119e09dcaad4acf21b10535000000000000000000000000000001404726f6f74$102546a8888f78d420fc48ba84108ee2", "superuser"},
+	{"$rakp$000476044b237ebb4f2a415ce488ebc91996043c8011e26079633b706424119e09dcaad4acf21b10535000000000000000000000000000001404726f6f74$d44ddba6f37cbc7932cc8de0e01c1029", ""},
 	{"$rakp$000aae1770480e004b31afa4a6e13297b09fc5d60b4a018b4fc50ecf9a8963745bf6a56a6873f50f000000000000000000000000000000001400$ef1f3c6c029975343a4d1195dee130da", "admin"},
 	{"$rakp$001108876d5e010001e176e46f686d5e296145b5d6454181da9a9e2f0e9eba82b7c6c1c83dcf3a5a000000000000000000000000000000001400$3ea2e6b997bc34959ef1617fd4be1348", "admin"},
 	{NULL}
@@ -294,9 +295,10 @@ static int crypt_all(int *pcount, struct db_salt *salt)
 
 	global_work_size = GET_KPC_MULTIPLE(count, local_work_size);
 
-	if (new_keys && key_idx) {
-		BENCH_CLERROR(clEnqueueWriteBuffer(queue[gpu_id], keys_buffer, CL_FALSE, 0, 4 * key_idx, keys, 0, NULL, multi_profilingEvent[0]),
-		              "Error updating keys_buffer");
+	if (new_keys) {
+		if (key_idx)
+			BENCH_CLERROR(clEnqueueWriteBuffer(queue[gpu_id], keys_buffer, CL_FALSE, 0, 4 * key_idx, keys, 0, NULL, multi_profilingEvent[0]),
+			              "Error updating keys_buffer");
 		BENCH_CLERROR(clEnqueueWriteBuffer(queue[gpu_id], idx_buffer, CL_FALSE, 0, 4 * global_work_size, idx, 0, NULL, multi_profilingEvent[1]),
 		              "Error updating idx_buffer");
 		new_keys = 0;

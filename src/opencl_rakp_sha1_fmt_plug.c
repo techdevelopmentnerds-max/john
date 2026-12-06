@@ -385,10 +385,11 @@ static int crypt_all(int *pcount, struct db_salt *salt)
 	global_work_size = GET_KPC_MULTIPLE(count, local_work_size);
 	scalar_gws = global_work_size * ocl_v_width;
 
-	if (new_keys && key_idx) {
-		BENCH_CLERROR(
-			clEnqueueWriteBuffer(queue[gpu_id], keys_buffer, CL_FALSE, 0, 4 * key_idx, keys, 0, NULL, multi_profilingEvent[0]),
-			"Error updating contents of keys_buffer");
+	if (new_keys) {
+		if (key_idx)
+			BENCH_CLERROR(
+				clEnqueueWriteBuffer(queue[gpu_id], keys_buffer, CL_FALSE, 0, 4 * key_idx, keys, 0, NULL, multi_profilingEvent[0]),
+				"Error updating contents of keys_buffer");
 
 		BENCH_CLERROR(
 			clEnqueueWriteBuffer(queue[gpu_id], idx_buffer, CL_FALSE, 0, 4 * scalar_gws, idx, 0, NULL, multi_profilingEvent[1]),

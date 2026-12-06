@@ -72,7 +72,7 @@ john_register_one(&fmt_keystore);
 static char (*saved_key)[PLAINTEXT_LENGTH + 1];
 static int (*saved_len);
 static SHA_CTX (*saved_ctx);
-static int dirty;
+static int *saved_ctx_valid;
 static uint32_t (*crypt_out)[BINARY_SIZE / sizeof(uint32_t)];
 static int *MixOrder, MixOrderLen;
 
@@ -179,6 +179,7 @@ inline static void getPreKeyedHash(int idx)
 	SHA1_Init(ctxp);
 	SHA1_Update(ctxp, passwdBytes, saved_len[idx] * 2);
 	SHA1_Update(ctxp, magic, 16);
+	saved_ctx_valid[idx] = 1;
 }
 
 static void init(struct fmt_main *self)
@@ -191,6 +192,7 @@ static void init(struct fmt_main *self)
 	saved_len = mem_calloc(sizeof(*saved_len), self->params.max_keys_per_crypt + 1);
 	crypt_out = mem_calloc(sizeof(*crypt_out), self->params.max_keys_per_crypt);
 	saved_ctx = mem_calloc(sizeof(*saved_ctx), self->params.max_keys_per_crypt);
+	saved_ctx_valid = mem_calloc(self->params.max_keys_per_crypt, sizeof(*saved_ctx_valid));
 	MixOrderLen = self->params.max_keys_per_crypt*MIN_KEYS_PER_CRYPT+MIN_KEYS_PER_CRYPT;
 	MixOrder = mem_calloc(MixOrderLen, sizeof(int));
 }
@@ -198,6 +200,7 @@ static void init(struct fmt_main *self)
 static void done(void)
 {
 	MEM_FREE(MixOrder);
+	MEM_FREE(saved_ctx_valid);
 	MEM_FREE(saved_ctx);
 	MEM_FREE(crypt_out);
 	MEM_FREE(saved_len);
@@ -478,7 +481,7 @@ static int crypt_all(int *pcount, struct db_salt *salt)
 				int idx = MixOrder[index + x];
 				if (idx >= count)
 					continue;
-				if (dirty)
+				if (!saved_ctx_valid[idx])
 					getPreKeyedHash(idx);
 				if (saved_len[idx] == 0)
 					memcpy(crypt_out[idx], keystore_cur_salt->data_hash, 20);
@@ -497,7 +500,6 @@ static int crypt_all(int *pcount, struct db_salt *salt)
 			}
 		}
 	}
-	dirty = 0;
 	return count;
 }
 
@@ -540,7 +542,7 @@ static int cmp_exact(char *source, int index)
 static void keystore_set_key(char *key, int index)
 {
 	saved_len[index] = strnzcpyn(saved_key[index], key, sizeof(*saved_key));
-	dirty = 1;
+	saved_ctx_valid[index] = 0;
 }
 
 static char *get_key(int index)
